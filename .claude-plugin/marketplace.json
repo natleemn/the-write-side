@@ -1,0 +1,13 @@
+{
+  "name": "the-write-side",
+  "owner": { "name": "Natasha Lee" },
+  "description": "The Write Side, by Natasha Lee. The writing coach on your side.",
+  "plugins": [
+    {
+      "name": "the-write-side",
+      "displayName": "The Write Side",
+      "source": "./plugins/the-write-side",
+      "description": "On-demand writing coach: your complete writing feedback loop. Get feedback on your next draft whenever you need it. Spar with the coach until you're happy. Save your preferences and use them next time."
+    }
+  ]
+}

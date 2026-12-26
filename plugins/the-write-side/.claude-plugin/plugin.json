@@ -1,0 +1,9 @@
+{
+  "name": "the-write-side",
+  "displayName": "The Write Side",
+  "version": "1.0.0",
+  "description": "On-demand writing coach: your complete writing feedback loop. Get feedback on your next draft whenever you need it. Spar with the coach until you're happy. Save your preferences and use them next time.",
+  "author": { "name": "Natasha Lee" },
+  "license": "LicenseRef-PolyForm-Shield-1.0.0",
+  "keywords": ["writing", "coach", "editing", "feedback"]
+}
