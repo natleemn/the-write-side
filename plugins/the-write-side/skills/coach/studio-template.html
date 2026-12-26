@@ -71,6 +71,7 @@ h2{font-size:16px;font-weight:700;margin:0 0 8px}
 .acts .go{background:var(--act);border-color:var(--act);color:#fff}.acts button:disabled{opacity:.5}
 .off{font-size:14px;color:var(--soft)}
 .sees{margin:0 8px}.hint button{font:inherit;color:var(--act);background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
+.last{display:block;width:100%;min-height:54px;border-radius:99px;border:0;background:var(--act);color:#fff;font:inherit;font-size:17px;font-weight:700;cursor:pointer}.last+p{font-size:14px;color:var(--soft);text-align:center;margin:8px 0 14px}
 .out{width:100%;height:150px;max-height:none;border-radius:14px;background:var(--pick);font-size:14px;padding:12px 14px;margin-bottom:12px;resize:vertical}
 form{display:flex;align-items:flex-end;gap:8px;padding:6px;margin:0 0 14px;border:2px solid var(--act);border-radius:20px;background:#fff}form[hidden]{display:none}
 textarea{flex:1;font:inherit;color:inherit;border:0;background:none;resize:none;padding:9px 12px;min-width:0;min-height:62px;max-height:170px;field-sizing:content;outline:none}#say:focus-visible{outline:none}form:focus-within{box-shadow:0 0 0 4px var(--pick)}
@@ -340,7 +341,7 @@ function said(thread, out){
 function handover(){
   const out = ["/the-write-side:learn", "", "Piece: "+D.title, "Kind: "+D.kind, "", "What I decided on each note:"];
   NOTES.forEach((n,i)=>{
-    out.push("", (i+1)+". On \""+n.quote+"\": "+({open:"still open",done:"settled",kept:"I kept my line"})[st.state[i]]);
+    out.push("", (i+1)+". On \""+n.quote+"\": "+({open:st.threads[i].some(m=>m.wrote && !m.undone) ? "I left the coach's rewrite in" : "still open",done:"settled",kept:"I kept my line"})[st.state[i]]);
     said(st.threads[i], out);
   });
   if(st.threads[N].length){ out.push("", "On the whole post:"); said(st.threads[N], out); }
@@ -352,8 +353,8 @@ function endCard(){
   talk(c,N);
   if(D.connected){
     const t = el("textarea","out"); t.readOnly = true; t.id = "out"; t.value = handover(); t.setAttribute("aria-label","Text to paste into Claude");
-    const copy = btn("Copy for Claude","go",async()=>{ try{ await navigator.clipboard.writeText(t.value); copy.textContent="Copied"; }catch{ t.focus(); t.select(); copy.textContent="Press Cmd+C to copy"; } });
-    c.append(el("p","ask","Happy with it?"), el("p",null,"Copy this and paste it into Claude, so I know your writing better next time. It holds the lines the notes were about, what you said and what you rewrote. It doesn't hold your whole post."), t); a.append(copy);
+    const copy = btn("Last step: copy this for Claude","last",async()=>{ try{ await navigator.clipboard.writeText(t.value); copy.textContent="Copied. Now paste it into Claude and send"; }catch{ t.focus(); t.select(); copy.textContent="Selected. Press Cmd+C or Ctrl+C, then paste it into Claude"; } }); copy.id = "copyout";
+    c.append(el("p","ask","Happy with it? One last step"), el("p",null,"Copy this and paste it into Claude, so I know your writing better next time. It holds the lines the notes were about, what you said and what you rewrote. It doesn't hold your whole post."), t, copy, el("p",null,"Then paste it into Claude and send. That's the end."));
   }
   a.append(back); c.append(a); return c;
 }
