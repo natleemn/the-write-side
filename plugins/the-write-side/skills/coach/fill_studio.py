@@ -8,6 +8,7 @@ a finished page. It only reads and writes the files you name, and uses no networ
 """
 import json
 import re
+import secrets
 import sys
 from pathlib import Path
 
@@ -45,6 +46,8 @@ def main():
         sys.exit("Please fix these first:\n- " + "\n- ".join(found))
     for key, default in (("writer", ""), ("context", ""), ("lessons", []), ("connected", True)):
         piece.setdefault(key, default)
+    # Every page gets an id of its own, so two pieces never share saved work in one browser.
+    piece["id"] = piece["id"].strip() + "-" + secrets.token_hex(4)
     # "<" is written as an escape so nothing in a draft can break out of the data block.
     data = json.dumps(piece, ensure_ascii=False, indent=1).replace("<", "\\u003c")
     page = Path(__file__).with_name("studio-template.html").read_text(encoding="utf-8")

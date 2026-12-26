@@ -62,8 +62,11 @@ Do this if you can publish an artifact whose page is allowed to ask Claude. If y
 
 2. Run `python3 fill_studio.py piece.json studio.html`, using the full path to `fill_studio.py` in this skill's folder. It checks the file and tells you what to fix.
 3. Publish `studio.html` as a new private artifact, and declare the `sample` capability for it. The page asks Claude on purpose: that is how the writer talks to the coach. Make a new page for every piece, and never share it for the writer.
+4. Delete `piece.json` and `studio.html` once the page is published. They hold the whole draft, so don't leave copies behind.
 
 Then send one short message of 60 words at most: the link first, how many notes there are, the first thing to fix, and that the Finish button gives them text to paste back so you remember their feedback. Don't repeat the notes in the chat.
+
+If the writer says the draft is confidential, tell them in one line that the page keeps their first draft and sends the post to Claude with each message, and offer to coach in the chat instead.
 
 ## 5. If you can't open the page
 

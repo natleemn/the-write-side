@@ -47,7 +47,16 @@ The file is yours. It stays in your folder, updates can't change it, and you can
 
 ## Your privacy
 
-This plugin doesn't send your writing to its author, and it has no tracking. Your drafts go to Claude, in the same way as anything else you type there. The page is private unless you share it. It loads one font from Google Fonts. Your progress is saved in your own browser.
+This plugin doesn't send your writing to its author, and it has no tracking. Your drafts go to Claude, in the same way as anything else you type there. The page talks only to Claude, through your own account, and loads nothing from anywhere else. It is private unless you share it.
+
+Worth knowing before you coach something confidential:
+
+- Each message to the coach sends Claude your whole post as it stands, your rules and your chat about that note.
+- While **Coach replies to my edits** is on, the coach sees each paragraph you change or cut as soon as you click away. Switch it off if you'd rather it waited for you to ask.
+- The page keeps your first draft as well as your edits. Use **Copy post** for your final text, and don't pass the page on as the finished piece.
+- Your progress is saved in your own browser. **Erase my saved progress**, at the bottom of the page, clears it.
+- The text from the **Finish** button holds the lines the notes were about, what you said and what you rewrote. It doesn't hold your whole post.
+- `My writing rules.md` is saved in the folder you're working in. If you share that folder, the people in it can read your rules.
 
 Talking to the coach on the page uses your own Claude plan.
 

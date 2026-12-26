@@ -2,12 +2,11 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Write Side</title>
 <meta name="description" content="The Write Side, by Natasha Lee. Your draft on one side, your writing coach on the other.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
 <style>
 :root{color-scheme:light;--ground:#f7f3ee;--one:#a5ddd3;--two:#f6bcbc;--three:#fbe3d3;--ink:#23302f;--soft:#556462;--act:#1f7468;--mark:#5fbdae;--pick:#e4f5f1;--edge:#ffffffd9}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-html{color-scheme:light;scrollbar-color:var(--mark) transparent}body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+html{color-scheme:light;scrollbar-color:var(--mark) transparent}body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
 .haze{position:fixed;inset:0;overflow:hidden;z-index:-1;pointer-events:none}
 .haze i{position:absolute;border-radius:50%;filter:blur(70px);opacity:.75}
 .haze i:nth-child(1){width:46vw;height:46vw;right:-8vw;top:-12vw;background:var(--one)}
@@ -71,6 +70,7 @@ h2{font-size:16px;font-weight:700;margin:0 0 8px}
 .acts button{min-height:44px;border-radius:99px;padding:0 16px;font-size:15px;font-weight:600;border:1.5px solid var(--mark);background:#fff}
 .acts .go{background:var(--act);border-color:var(--act);color:#fff}.acts button:disabled{opacity:.5}
 .off{font-size:14px;color:var(--soft)}
+.sees{margin:0 8px}.hint button{font:inherit;color:var(--act);background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
 .out{width:100%;height:150px;max-height:none;border-radius:14px;background:var(--pick);font-size:14px;padding:12px 14px;margin-bottom:12px;resize:vertical}
 form{display:flex;align-items:flex-end;gap:8px;padding:6px;margin:0 0 14px;border:2px solid var(--act);border-radius:20px;background:#fff}form[hidden]{display:none}
 textarea{flex:1;font:inherit;color:inherit;border:0;background:none;resize:none;padding:9px 12px;min-width:0;min-height:62px;max-height:170px;field-sizing:content;outline:none}#say:focus-visible{outline:none}form:focus-within{box-shadow:0 0 0 4px var(--pick)}
@@ -87,9 +87,11 @@ form button{border:0;background:var(--act);color:#fff;border-radius:99px;padding
 </header>
 <aside class="side glass" id="side" aria-label="Overview"><h2>What your post says</h2><p id="overview"></p></aside>
 <main class="sheet" id="sheet"><div class="meta"><span id="kind"></span><span><span id="wc"></span> <button class="copy" id="copy" type="button">Copy post</button></span></div><div id="post"></div>
-<p class="hint">Click an underlined line to bring its note forward. Click into any paragraph to rewrite it, and press Enter to start a new one. Or ask the coach to write it in for you.</p></main>
+<p class="hint">Click an underlined line to bring its note forward. Click into any paragraph to rewrite it, and press Enter to start a new one. Or ask the coach to write it in for you.</p>
+<p class="hint">This page keeps your first draft as well as your edits, so use Copy post for your final text and don't pass the page on as the finished piece. Your progress is saved in this browser. <button type="button" id="forget">Erase my saved progress</button></p></main>
 <section class="right" id="right" aria-label="Coach"><div class="who glass"><div class="orb" aria-hidden="true"></div><div><b>Your coach</b><span id="mood" aria-live="polite"></span></div>
 <button class="sw" id="speak" role="switch" aria-checked="true"><i></i>Coach replies to my edits</button></div>
+<p class="off sees">While this is on, the coach sees each paragraph you change or cut, as soon as you click away. Every message goes to Claude with your whole post.</p>
 <div class="coach" id="body"></div>
 <form id="talk" hidden><textarea id="say" rows="2" placeholder="Type your answer, or push back" aria-label="Your reply to the coach"></textarea><button id="send">Send</button></form></section>
 </div>
@@ -97,7 +99,7 @@ form button{border:0;background:var(--act);color:#fff;border-radius:99px;padding
 {
  "id": "sample",
  "writer": "",
- "kind": "Sample post",
+ "kind": "Made-up sample post",
  "title": "I stopped buying new things for a year",
  "overview": "Repairing things for a year taught the writer to notice what they own. The story is good, but the lesson arrives before the reader has seen it happen.",
  "context": "This is a made-up sample.",
@@ -150,7 +152,8 @@ const el = (tag, cls, text) => { const e=document.createElement(tag); if(cls) e.
 const st = { post:[...D.paragraphs], home:NOTES.map(n => Math.max(0, D.paragraphs.findIndex(p => p.includes(n.quote)))), cur:0, threads:[...NOTES,0].map(()=>[]), state:NOTES.map(()=>"open"), busy:false };
 
 // Work in progress is kept in this browser, so a refresh loses nothing.
-const KEY = "write-side:"+D.id;
+// The key includes a fingerprint of the draft, so one piece can never open another piece's saved work.
+const KEY = "write-side:"+D.id+":"+[...D.paragraphs.join("\n")].reduce((h,c)=>(h*31+c.charCodeAt(0))|0, N).toString(36);
 try{
   const s = JSON.parse(localStorage.getItem(KEY));
   if(s && s.state.length===N && (s.home || s.post.length===st.post.length)){ while(s.threads.length<=N) s.threads.push([]); Object.assign(st,s,{busy:false}); }
@@ -221,15 +224,16 @@ function write(m, list){
 function undo(m){ st.post = m.before.post; st.home = m.before.home; m.undone = true; build(); save(); renderCoach(); }
 
 // The coach ends a reply with "@@POST" and one change per line. Everything above it is what the writer reads.
-function readReply(raw){
+// "sent" is the post as it was when the question went out. A change is only made if its paragraph still reads the same.
+function readReply(raw, sent){
   const at = raw.indexOf("@@POST"), out = {say:(at<0?raw:raw.slice(0,at)).trim(), now:[], options:[]};
   if(at<0) return out;
   let list = out.now;
   for(const line of raw.slice(at+6).split("\n").map(l=>l.trim()).filter(l=>l && !/^(```|@@)/.test(l))){
     if(/^OPTION \d+/i.test(line)){ list = []; out.options.push(list); continue; }
     const m = line.match(/^(REPLACE|ADD AFTER|CUT) (\d+)\s*:?\s*(.*)$/i), op = m && {REPLACE:"replace","ADD AFTER":"add",CUT:"cut"}[m[1].toUpperCase()], p = m && +m[2]-1;
-    if(!m || (op!=="cut" && !m[3]) || p>=st.post.length || (p<0 && op!=="add")){ out.bad = true; continue; }
-    list.push({op, p, was:p<0?null:st.post[p], text:m[3].replace(/^\[\d+\]\s*/,"")});
+    if(!m || (op!=="cut" && !m[3]) || p>=sent.length || (p<0 && op!=="add")){ out.bad = true; continue; }
+    list.push({op, p, was:p<0?null:sent[p], text:m[3].replace(/^\[\d+\]\s*/,"")});
   }
   out.options = out.options.filter(o=>o.length);
   return out;
@@ -315,11 +319,11 @@ function openCard(n,i){
   c.append(a); return c;
 }
 
-// What goes back to Claude: the writer's own words, what they decided, and the post as it stands.
+// What goes back to Claude: what the writer decided, said and rewrote. Never the whole post, cut text or the coach's wording.
 function said(thread, out){
   thread.forEach(m=>{
-    if(m.role==="user") out.push((m.act?"What I did: ":"I said: ")+m.content);
-    else if(m.wrote && !m.undone) m.wrote.forEach(c=>out.push(c.op==="cut" ? "The coach cut: "+c.was : "The coach wrote into my post: "+c.text));
+    if(m.role==="user") out.push((m.act?"What I did: ":"I said: ")+(m.act && m.content.startsWith("I cut a paragraph") ? "I cut a paragraph." : m.content));
+    else if(m.wrote && !m.undone) out.push(m.wrote.every(c=>c.op==="cut") ? "The coach cut a paragraph for me." : "The coach rewrote this for me.");
   });
 }
 function handover(){
@@ -329,7 +333,7 @@ function handover(){
     said(st.threads[i], out);
   });
   if(st.threads[N].length){ out.push("", "On the whole post:"); said(st.threads[N], out); }
-  return out.concat(["", "The post as it stands now:", "", st.post.filter(Boolean).join("\n\n")]).join("\n");
+  return out.join("\n");
 }
 function endCard(){
   const c = el("div","open"), left = st.state.filter(s=>s==="open").length, a = el("div","acts"), back = btn("Back to the notes","",()=>go(Math.max(0,st.state.indexOf("open"))));
@@ -338,7 +342,7 @@ function endCard(){
   if(D.connected){
     const t = el("textarea","out"); t.readOnly = true; t.id = "out"; t.value = handover(); t.setAttribute("aria-label","Text to paste into Claude");
     const copy = btn("Copy for Claude","go",async()=>{ try{ await navigator.clipboard.writeText(t.value); copy.textContent="Copied"; }catch{ t.focus(); t.select(); copy.textContent="Press Cmd+C to copy"; } });
-    c.append(el("p","ask","Happy with it?"), el("p",null,"Copy this and paste it into Claude. It saves what you taught me about your writing, so I know you better next time."), t); a.append(copy);
+    c.append(el("p","ask","Happy with it?"), el("p",null,"Copy this and paste it into Claude, so I know your writing better next time. It holds the lines the notes were about, what you said and what you rewrote. It doesn't hold your whole post."), t); a.append(copy);
   }
   a.append(back); c.append(a); return c;
 }
@@ -371,9 +375,10 @@ async function ask(i, text, act){
   // Failed replies stay on screen but are never sent back as if the coach had said them.
   const turns = []; th.filter(m=>!m.live && !m.failed).forEach(m=>{ const last=turns[turns.length-1]; last && last.role===m.role ? last.content+="\n\n"+(m.raw||m.content) : turns.push({role:m.role,content:m.raw||m.content}); });
   turns[0].content = brief(i)+"\n\n"+W+" says: "+turns[0].content;
+  const sent = [...st.post];
   try{
     const r = await sample(turns,{cache:false,model:"claude-opus-5-6",modelTier:"complex",effort:"low",onText:({text})=>{ live.content=text.replace(/@(@[\s\S]*)?$/,"").trim(); const s=$("live"); if(s){ s.textContent=live.content||"Writing..."; s.scrollIntoView({block:"nearest"}); } }});
-    const reply = readReply(r.text); live.raw = r.text; live.content = reply.say || (reply.options.length ? "Here are some ways to write it." : "Here you go.");
+    const reply = readReply(r.text, sent); live.raw = r.text; live.content = reply.say || (reply.options.length ? "Here are some ways to write it." : "Here you go.");
     if(r.truncated || reply.bad){ live.content = "I couldn't put that in your post properly, so I left it as it was. Ask me again, one part at a time."; live.failed = true; }
     else if(reply.options.length) live.options = reply.options;
     else if(reply.now.length){ if(document.activeElement?.classList.contains("para")) document.activeElement.blur(); write(live, reply.now); }
@@ -393,6 +398,16 @@ async function ask(i, text, act){
 $("talk").addEventListener("submit", e=>{ e.preventDefault(); const t=$("say").value.trim(); if(!t||st.busy) return; $("say").value=""; ask(st.cur,t); });
 $("say").addEventListener("keydown", e=>{ if(e.key==="Enter" && !e.shiftKey && !e.isComposing){ e.preventDefault(); $("talk").requestSubmit(); } });
 $("speak").onclick = e => { const s=e.currentTarget; s.setAttribute("aria-checked", s.getAttribute("aria-checked")!=="true"); };
+// Erasing takes two clicks. It clears what this browser saved and puts the page back to the first draft.
+$("forget").onclick = e => {
+  const b = e.currentTarget;
+  if(b.dataset.sure!=="yes"){ b.dataset.sure = "yes"; b.textContent = "Click again to erase everything saved here"; setTimeout(()=>{ if(b.dataset.sure==="yes"){ b.dataset.sure = ""; b.textContent = "Erase my saved progress"; } }, 6000); return; }
+  if(st.busy) return;
+  try{ localStorage.removeItem(KEY); }catch{}
+  Object.assign(st, { post:[...D.paragraphs], home:NOTES.map(n => Math.max(0, D.paragraphs.findIndex(p => p.includes(n.quote)))), cur:0, threads:[...NOTES,0].map(()=>[]), state:NOTES.map(()=>"open") });
+  b.dataset.sure = ""; b.textContent = "Erased. Back to your first draft"; build(); renderCoach();
+  setTimeout(()=>{ b.textContent = "Erase my saved progress"; }, 4000);
+};
 $("finish").onclick = () => go(N);
 $("finish").hidden = !D.connected;
 build(); renderCoach();

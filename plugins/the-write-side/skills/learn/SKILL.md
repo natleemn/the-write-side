@@ -16,7 +16,7 @@ Keep only what the writer said, chose or refused:
 
 - Lines after "I said" are the writer's own words.
 - A line the writer kept shows what they want protected.
-- Anything after "The coach wrote" or "The coach cut" is **not** the writer's voice. Never save it as theirs.
+- A line saying the coach rewrote or cut something is **not** the writer's voice. Never save the coach's wording as theirs.
 
 A one-off fix is not a rule. Propose a rule only when the writer gave a reason, said "always" or "never", or made the same choice more than once.
 
@@ -28,7 +28,7 @@ Leave out anything private that isn't about writing, such as names, health, mone
 
 ## 3. Save them
 
-**If you can write files in the writer's folder:** add the rules to `My writing rules.md` in the current folder. If it isn't there, create it with this start:
+**If you can write files in the writer's folder:** say which folder `My writing rules.md` will be saved in before you save it. If other people can read that folder, such as a team's shared repository, say so and ask whether to save it there. Then add the rules to the file. If it isn't there, create it with this start:
 
 ```
 # My writing rules
@@ -39,8 +39,8 @@ My coach reads this before every piece. I can change or delete anything here.
 
 Add one bullet for each rule. Read the file first, change a rule that has moved on instead of adding a second version, and never remove a rule unless the writer asks. Then say where the file is, because the coach only finds it when they work in that folder.
 
-**If you can't write files there, as in a normal chat:** show the full, updated rules in one block they can copy. Tell them to save it as `My writing rules.md` and add it to the files of a Claude Project, then coach their writing inside that project.
+**If you can't write files there, as in a normal chat:** show the full, updated rules in one block they can copy. Tell them to save it as `My writing rules.md` and add it to the files of a Claude Project, then coach their writing inside that project. If they share that project, the people in it can read the rules.
 
 ## 4. Finish
 
-If the text included the finished post, don't change it. Say in one or two lines what you saved and where.
+Say in one or two lines what you saved and where.
