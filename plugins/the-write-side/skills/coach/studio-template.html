@@ -249,7 +249,9 @@ $("post").addEventListener("focusout", e=>{
   if($("speak").getAttribute("aria-checked")!=="true" || st.busy){ renderCoach(); return; }
   const k = st.home[st.cur]===i || st.cur>=N ? st.cur : st.home.indexOf(i)>=0 ? st.home.indexOf(i) : st.cur;
   if(st.cur!==k) go(k);
-  ask(k, !now ? "I cut a paragraph: \""+was+"\"" : was ? "I rewrote a paragraph. It now reads: \""+now+"\"" : "I added a paragraph: \""+now+"\"", true);
+  // An edit away from the open note is said to be so, so it is never taken as an answer to that note.
+  const where = k<N && st.home[k]!==i ? " that this note is not about" : "";
+  ask(k, !now ? "I cut a paragraph"+where+": \""+was+"\"" : was ? "I rewrote a paragraph"+where+". It now reads: \""+now+"\"" : "I added a paragraph"+where+": \""+now+"\"", true);
 });
 const caret = i => { const p=$("para-"+i); p.focus(); getSelection().selectAllChildren(p); getSelection().collapseToEnd(); };
 $("post").addEventListener("keydown", e=>{
@@ -264,7 +266,16 @@ $("post").addEventListener("paste", e=>{
   document.execCommand("insertText", false, parts[0]);
   if(parts.length>1){ const i=+p.dataset.i; p.blur(); change(parts.slice(1).map(text=>({op:"add",p:i,was:st.post[i],text}))); }
 });
-$("copy").onclick = async e => { const b=e.currentTarget; try{ await navigator.clipboard.writeText(st.post.filter(Boolean).join("\n\n")); b.textContent="Copied"; }catch{ b.textContent="Couldn't copy"; } setTimeout(()=>{ b.textContent="Copy post"; },2000); };
+$("copy").onclick = async e => {
+  const b = e.currentTarget, text = st.post.filter(Boolean).join("\n\n");
+  try{ await navigator.clipboard.writeText(text); b.textContent = "Copied"; }
+  catch{
+    // Where the browser won't copy for us, the whole post is selected so the writer can copy it by hand.
+    const r = document.createRange(); r.selectNodeContents($("post")); getSelection().removeAllRanges(); getSelection().addRange(r);
+    b.textContent = "Selected. Press Cmd+C or Ctrl+C";
+  }
+  setTimeout(()=>{ b.textContent = "Copy post"; }, 4000);
+};
 
 function go(i){
   st.cur = i; save(); paint(); renderCoach();
@@ -322,12 +333,12 @@ function openCard(n,i){
 // What goes back to Claude: what the writer decided, said and rewrote. Never the whole post, cut text or the coach's wording.
 function said(thread, out){
   thread.forEach(m=>{
-    if(m.role==="user") out.push((m.act?"What I did: ":"I said: ")+(m.act && m.content.startsWith("I cut a paragraph") ? "I cut a paragraph." : m.content));
-    else if(m.wrote && !m.undone) out.push(m.wrote.every(c=>c.op==="cut") ? "The coach cut a paragraph for me." : "The coach rewrote this for me.");
+    if(m.role==="user") out.push((m.act?"What I did: ":"I said: ")+(m.act && m.content.startsWith("I cut a paragraph") ? m.content.split(": \"")[0]+"." : m.content));
+    else if(m.wrote) out.push((m.wrote.every(c=>c.op==="cut") ? "The coach cut a paragraph for me" : "The coach rewrote this for me")+(m.undone ? ", and I undid it." : "."));
   });
 }
 function handover(){
-  const out = ["/the-write-side:learn", "", "Piece: "+D.title+" ("+D.kind+")", "", "What I decided on each note:"];
+  const out = ["/the-write-side:learn", "", "Piece: "+D.title, "Kind: "+D.kind, "", "What I decided on each note:"];
   NOTES.forEach((n,i)=>{
     out.push("", (i+1)+". On \""+n.quote+"\": "+({open:"still open",done:"settled",kept:"I kept my line"})[st.state[i]]);
     said(st.threads[i], out);

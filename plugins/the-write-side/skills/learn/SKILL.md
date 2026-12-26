@@ -16,6 +16,8 @@ Keep only what the writer said, chose or refused:
 
 - Lines after "I said" are the writer's own words.
 - A line the writer kept shows what they want protected.
+- A change the writer undid shows what they didn't want.
+- An edit to "a paragraph that this note is not about" belongs to the whole piece, not to the note it is listed under.
 - A line saying the coach rewrote or cut something is **not** the writer's voice. Never save the coach's wording as theirs.
 
 A one-off fix is not a rule. Propose a rule only when the writer gave a reason, said "always" or "never", or made the same choice more than once.

@@ -58,7 +58,7 @@ Worth knowing before you coach something confidential:
 - The text from the **Finish** button holds the lines the notes were about, what you said and what you rewrote. It doesn't hold your whole post.
 - `My writing rules.md` is saved in the folder you're working in. If you share that folder, the people in it can read your rules.
 
-Talking to the coach on the page uses your own Claude plan.
+Talking to the coach on the page uses your own Claude plan. The page asks for Claude's most capable model and uses the best one your plan allows.
 
 ## What you may do with it
 
