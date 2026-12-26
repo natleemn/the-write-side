@@ -150,7 +150,7 @@ const D = JSON.parse(document.getElementById("piece").textContent), NOTES = D.no
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; };
 // home[k] is the paragraph that note k sits on. The last thread, after the notes, is about the whole post.
-const st = { post:[...D.paragraphs], home:NOTES.map(n => Math.max(0, D.paragraphs.findIndex(p => p.includes(n.quote)))), cur:0, threads:[...NOTES,0].map(()=>[]), state:NOTES.map(()=>"open"), busy:false };
+const st = { post:[...D.paragraphs], home:NOTES.map(n => Math.max(0, D.paragraphs.findIndex(p => p.includes(n.quote)))), cur:0, threads:[...NOTES,0].map(()=>[]), state:NOTES.map(()=>"open"), speak:true, busy:false };
 
 // Work in progress is kept in this browser, so a refresh loses nothing.
 // The key includes a fingerprint of the draft, so one piece can never open another piece's saved work.
@@ -159,7 +159,8 @@ try{
   const s = JSON.parse(localStorage.getItem(KEY));
   if(s && s.state.length===N && (s.home || s.post.length===st.post.length)){ while(s.threads.length<=N) s.threads.push([]); Object.assign(st,s,{busy:false}); }
 }catch{}
-const save = () => { try{ localStorage.setItem(KEY, JSON.stringify({post:st.post,home:st.home,cur:st.cur,state:st.state,threads:st.threads.map(t=>t.filter(m=>!m.live))})); }catch{} };
+$("speak").setAttribute("aria-checked", st.speak!==false);
+const save = () => { try{ localStorage.setItem(KEY, JSON.stringify({post:st.post,home:st.home,cur:st.cur,state:st.state,speak:st.speak,threads:st.threads.map(t=>t.filter(m=>!m.live))})); }catch{} };
 
 let sample = null, checked = false;
 const ready = s => { sample = s || sample; checked = true; renderCoach(); };
@@ -195,14 +196,14 @@ function build(){
   paint(); words();
 }
 
-// Changes to the post, from the coach or from a new paragraph. Each one names its paragraph by the text it had,
-// so a change is never put in the wrong place if the post has moved on since.
+// Changes to the post, from the coach or from a new paragraph. Each one names its paragraph by its place and the text it had.
+// If that place no longer holds that text, nothing is changed: the page never goes looking for the text elsewhere.
 const same = (a,b) => JSON.stringify(a)===JSON.stringify(b);
 function change(list){
   const put = {}, cuts = new Set(), adds = {};
   for(const c of list){
-    const at = c.was===null ? -1 : st.post[c.p]===c.was ? c.p : st.post.indexOf(c.was);
-    if(at<0 && c.was!==null) return null;
+    const at = c.was===null || st.post[c.p]===c.was ? c.p : -2;
+    if(at===-2) return null;
     if(c.op==="replace") put[at] = c.text; else if(c.op==="cut") cuts.add(at); else (adds[at] ??= []).push(c.text);
   }
   const post = [...(adds[-1]||[])], moved = [], fresh = post.map((_,i)=>i);
@@ -341,7 +342,8 @@ function said(thread, out){
 function handover(){
   const out = ["/the-write-side:learn", "", "Piece: "+D.title, "Kind: "+D.kind, "", "What I decided on each note:"];
   NOTES.forEach((n,i)=>{
-    out.push("", (i+1)+". On \""+n.quote+"\": "+({open:st.threads[i].some(m=>m.wrote && !m.undone) ? "I left the coach's rewrite in" : "still open",done:"settled",kept:"I kept my line"})[st.state[i]]);
+    // A line the writer has since cut or rewritten is not quoted again.
+    out.push("", (i+1)+". On "+(st.post.some(p=>p.includes(n.quote)) ? "\""+n.quote+"\"" : "a line I have since cut or rewritten")+": "+({open:st.threads[i].some(m=>m.wrote && !m.undone) ? "I left the coach's rewrite in" : "still open",done:"settled",kept:"I kept my line"})[st.state[i]]);
     said(st.threads[i], out);
   });
   if(st.threads[N].length){ out.push("", "On the whole post:"); said(st.threads[N], out); }
@@ -354,7 +356,7 @@ function endCard(){
   if(D.connected){
     const t = el("textarea","out"); t.readOnly = true; t.id = "out"; t.value = handover(); t.setAttribute("aria-label","Text to paste into Claude");
     const copy = btn("Last step: copy this for Claude","last",async()=>{ try{ await navigator.clipboard.writeText(t.value); copy.textContent="Copied. Now paste it into Claude and send"; }catch{ t.focus(); t.select(); copy.textContent="Selected. Press Cmd+C or Ctrl+C, then paste it into Claude"; } }); copy.id = "copyout";
-    c.append(el("p","ask","Happy with it? One last step"), el("p",null,"Copy this and paste it into Claude, so I know your writing better next time. It holds the lines the notes were about, what you said and what you rewrote. It doesn't hold your whole post."), t, copy, el("p",null,"Then paste it into Claude and send. That's the end."));
+    c.append(el("p","ask","Happy with it? One last step"), el("p",null,"Copy this and paste it into Claude, so I know your writing better next time. It holds the lines the notes were about that are still in your post, what you said and what you rewrote. It doesn't add your whole post. Read it before you copy it."), t, copy, el("p",null,"Then paste it into Claude and send. That's the end."));
   }
   a.append(back); c.append(a); return c;
 }
@@ -409,7 +411,7 @@ async function ask(i, text, act){
 }
 $("talk").addEventListener("submit", e=>{ e.preventDefault(); const t=$("say").value.trim(); if(!t||st.busy) return; $("say").value=""; ask(st.cur,t); });
 $("say").addEventListener("keydown", e=>{ if(e.key==="Enter" && !e.shiftKey && !e.isComposing){ e.preventDefault(); $("talk").requestSubmit(); } });
-$("speak").onclick = e => { const s=e.currentTarget; s.setAttribute("aria-checked", s.getAttribute("aria-checked")!=="true"); };
+$("speak").onclick = e => { st.speak = st.speak===false; e.currentTarget.setAttribute("aria-checked", st.speak); save(); };
 // Erasing takes two clicks. It clears what this browser saved and puts the page back to the first draft.
 $("forget").onclick = e => {
   const b = e.currentTarget;
@@ -417,7 +419,7 @@ $("forget").onclick = e => {
   if(st.busy) return;
   try{ localStorage.removeItem(KEY); }catch{}
   Object.assign(st, { post:[...D.paragraphs], home:NOTES.map(n => Math.max(0, D.paragraphs.findIndex(p => p.includes(n.quote)))), cur:0, threads:[...NOTES,0].map(()=>[]), state:NOTES.map(()=>"open") });
-  b.dataset.sure = ""; b.textContent = "Erased. Back to your first draft"; build(); renderCoach();
+  $("say").value = ""; b.dataset.sure = ""; b.textContent = "Erased. Back to your first draft"; build(); renderCoach();
   setTimeout(()=>{ b.textContent = "Erase my saved progress"; }, 4000);
 };
 $("finish").onclick = () => go(N);

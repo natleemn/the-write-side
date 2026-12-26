@@ -54,8 +54,8 @@ Worth knowing before you coach something confidential:
 - Each message to the coach sends Claude your whole post as it stands, your rules and your chat about that note.
 - While **Coach replies to my edits** is on, the coach sees each paragraph you change or cut as soon as you click away. Switch it off if you'd rather it waited for you to ask.
 - The page keeps your first draft as well as your edits. Use **Copy post** for your final text, and don't pass the page on as the finished piece.
-- Your progress is saved in your own browser. **Erase my saved progress**, at the bottom of the page, clears it.
-- The text from the **Finish** button holds the lines the notes were about, what you said and what you rewrote. It doesn't hold your whole post.
+- Your progress is saved in your own browser. **Erase my saved progress**, under your post, clears it.
+- The text from the **Finish** button holds the lines the notes were about that are still in your post, what you said and what you rewrote. It doesn't add your whole post. Read it before you copy it.
 - `My writing rules.md` is saved in the folder you're working in. If you share that folder, the people in it can read your rules.
 
 Talking to the coach on the page uses your own Claude plan. The page asks for Claude's most capable model and uses the best one your plan allows.
